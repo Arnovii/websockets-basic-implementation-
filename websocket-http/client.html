@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cliente HTTP + WebSocket</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 1.5rem }
+    #log { white-space: pre-wrap; border: 1px solid #ddd; padding: 1rem; height: 260px; overflow: auto }
+    input, button { padding: .4rem; font-size: 1rem }
+  </style>
+</head>
+<body>
+  <h1>Cliente HTTP + WebSocket</h1>
+  <p>Este archivo es servido por HTTP por el servidor. El WebSocket se conecta a <code>/ws</code>.</p>
+
+  <div>
+    <button id="connect">Conectar WS</button>
+    <button id="close" disabled>Cerrar</button>
+  </div>
+
+  <div style="margin-top:1rem">
+    <input id="msg" placeholder="Mensaje" size="40"> <button id="send" disabled>Enviar</button>
+  </div>
+
+  <h3>Log</h3>
+  <div id="log"></div>
+
+  <script>
+    const connectBtn = document.getElementById('connect');
+    const closeBtn = document.getElementById('close');
+    const sendBtn = document.getElementById('send');
+    const msgEl = document.getElementById('msg');
+    const logEl = document.getElementById('log');
+    let ws = null;
+
+    function log(text){ logEl.textContent += text + '\n'; logEl.scrollTop = logEl.scrollHeight }
+
+    connectBtn.addEventListener('click', () => {
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      const wsUrl = `${proto}://${location.host}/ws`;
+      log('Conectando a ' + wsUrl);
+      ws = new WebSocket(wsUrl);
+
+      ws.addEventListener('open', () => { log('WS abierto'); connectBtn.disabled = true; closeBtn.disabled = false; sendBtn.disabled = false });
+      ws.addEventListener('message', (e) => { log('Recibido: ' + e.data) });
+      ws.addEventListener('close', () => { log('WS cerrado'); connectBtn.disabled = false; closeBtn.disabled = true; sendBtn.disabled = true });
+      ws.addEventListener('error', (e) => { log('Error WS'); console.error(e) });
+    });
+
+    closeBtn.addEventListener('click', () => { if(ws) ws.close(); });
+
+    sendBtn.addEventListener('click', () => { if(!ws || ws.readyState !== WebSocket.OPEN){ log('No conectado'); return } ws.send(msgEl.value); log('Enviado: ' + msgEl.value) });
+    msgEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendBtn.click() });
+  </script>
+</body>
+</html>

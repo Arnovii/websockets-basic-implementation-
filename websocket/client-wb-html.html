@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cliente WebSocket</title>
+  <style>
+    body { font-family: system-ui, Arial; margin: 2rem; }
+    #log { white-space: pre-wrap; border: 1px solid #ddd; padding: 1rem; height: 300px; overflow: auto }
+    input, button { font-size: 1rem; padding: .4rem; }
+  </style>
+</head>
+<body>
+  <h1>Cliente WebSocket</h1>
+  <p>Introduce la URL del server (ej. <code>ws://192.168.1.10:8765</code>)</p>
+  <input id="url" value="ws://localhost:8765" size="30"> <button id="connect">Conectar</button>
+  <button id="close" disabled>Cerrar</button>
+
+  <div style="margin-top:1rem">
+    <input id="msg" placeholder="Mensaje" size="40"> <button id="send" disabled>Enviar</button>
+  </div>
+
+  <h3>Log</h3>
+  <div id="log"></div>
+
+  <script>
+    const urlEl = document.getElementById('url');
+    const connectBtn = document.getElementById('connect');
+    const closeBtn = document.getElementById('close');
+    const sendBtn = document.getElementById('send');
+    const msgEl = document.getElementById('msg');
+    const logEl = document.getElementById('log');
+    let ws = null;
+
+    function log(text) {
+      const time = new Date().toLocaleTimeString();
+      logEl.textContent += `[${time}] ${text}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    connectBtn.addEventListener('click', () => {
+      const url = urlEl.value.trim();
+      if (!url) return;
+      ws = new WebSocket(url);
+      log('Conectando a ' + url + ' ...');
+
+      ws.addEventListener('open', () => {
+        log('Conectado');
+        connectBtn.disabled = true;
+        closeBtn.disabled = false;
+        sendBtn.disabled = false;
+      });
+
+      ws.addEventListener('message', (ev) => {
+        log('Recibido: ' + ev.data);
+      });
+
+      ws.addEventListener('close', () => {
+        log('Conexión cerrada');
+        connectBtn.disabled = false;
+        closeBtn.disabled = true;
+        sendBtn.disabled = true;
+      });
+
+      ws.addEventListener('error', (e) => {
+        log('Error en la conexión');
+        console.error(e);
+      });
+    });
+
+    closeBtn.addEventListener('click', () => {
+      if (ws) ws.close();
+    });
+
+    sendBtn.addEventListener('click', () => {
+      const text = msgEl.value;
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        log('No conectado');
+        return;
+      }
+      ws.send(text);
+      log('Enviado: ' + text);
+    });
+
+    msgEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendBtn.click(); });
+  </script>
+</body>
+</html>
